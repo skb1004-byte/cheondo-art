@@ -1763,7 +1763,7 @@ if(typeof rpAI==="function"){const _old=rpAI;rpAI=async function(x,w,btn,msg){bt
  catch(e){msg.textContent="AI 초안을 만들지 못했습니다: "+(e.message||e)}
  btn.disabled=false}}
 </script>
-<script id="vc-js">
+<script id="vc-js" data-fix="vc50">
 (function(){
  const AD={"오늘 방문":["Today","今日訪客","本日の訪問","今日访客"],"누적 방문":["Total visits","累計訪客","累計訪問","累计访客"],"방문자":["Visitors","訪客","訪問者","访客"],"최근 14일 방문자":["Visitors, last 14 days","近14日訪客","直近14日の訪問者","近14日访客"],"많이 본 화면(30일)":["Top pages (30 days)","熱門頁面(30日)","よく見られた画面(30日)","热门页面(30日)"],"관리자 접속·검색 로봇은 세지 않습니다. 하루 한 번만 셉니다(개인정보 저장 안 함).":["Admin and bots excluded. Counted once per day; no personal data stored.","不計管理員與爬蟲，每日只計一次（不儲存個人資料）。","管理者・ボットは除外、1日1回のみ計数（個人情報は保存しません）。","不计管理员与爬虫，每日只计一次（不存储个人信息）。"],"어제":["Yesterday","昨日","昨日","昨日"],"30일":["30 days","30日","30日","30日"]};
  try{for(const k in AD)if(!TR[k])TR[k]=AD[k]}catch(e){}
@@ -1794,7 +1794,7 @@ if(typeof rpAI==="function"){const _old=rpAI;rpAI=async function(x,w,btn,msg){bt
   <p class="small">최근 14일 방문자</p><div class="vbars">${days.map(d=>`<div style="height:${Math.round((uv[d]||0)/mx*100)}%" title="${d}: ${uv[d]||0}"><span>${uv[d]||""}</span></div>`).join("")}</div><div class="vdays">${days.map(d=>`<span>${+d.slice(8)}</span>`).join("")}</div>
   <p class="small" style="margin-top:12px">많이 본 화면(30일)</p><ul class="vpg">${top.map(([k,v])=>`<li>${PN[k]||k} <b>${v.toLocaleString()}</b></li>`).join("")||'<li class="small">아직 기록이 없습니다.</li>'}</ul>
   <p class="small" style="margin-top:8px">관리자 접속·검색 로봇은 세지 않습니다. 하루 한 번만 셉니다(개인정보 저장 안 함).</p>`;
-  if(!last){try{const r=await SB.rpc("site_total");if(r.data)box.querySelector(".vsum div:nth-child(4) b").textContent=Number(r.data).toLocaleString()}catch(e){}}}
+  if(!last){try{const r=await SB.rpc("site_total");if(r.data!=null)box.querySelector(".vsum div:nth-child(4) b").textContent=Number(r.data).toLocaleString()}catch(e){}}}
  try{const _ap=adminPane;adminPane=function(){const x=_ap.apply(this,arguments);setTimeout(card,50);return x}}catch(e){}
 })();
 </script>
