@@ -778,6 +778,8 @@ td[style*="min-width:200px"]{white-space:pre-line}
 <style id="vc-css">.vcnt{margin-top:8px;font-size:12px;opacity:.65;letter-spacing:.02em}.vcnt b{font-weight:600}
 .vcard{padding:18px;margin-top:14px}.vbars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0 4px}.vbars div{flex:1;background:#b08d57;border-radius:3px 3px 0 0;min-height:2px;position:relative}.vbars div span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.7}.vdays{display:flex;gap:4px;font-size:10px;opacity:.6}.vdays span{flex:1;text-align:center}.vsum{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}.vsum b{font-size:20px;display:block}.vpg{margin:8px 0 0;padding:0;list-style:none;columns:2;font-size:13px}.vpg li{padding:2px 0}</style>
 <style id="cq-css">#cq-box{margin:16px 0 4px;padding:12px 14px;border:1px dashed #b08d57;border-radius:8px;background:rgba(176,141,87,.06)}#cq-box h4{margin:0 0 6px}#cq-box table{width:100%;font-size:13px;border-collapse:collapse}#cq-box td{padding:3px 6px;vertical-align:middle;border-bottom:1px solid rgba(0,0,0,.06)}#cq-box td:first-child{width:92px;opacity:.7}#cq-box .cq-j{font-weight:600}#cq-box details{margin-top:6px;font-size:12px}</style>
+<style id="fp-css">#fpbox{padding:18px;margin-top:18px;border:1px solid rgba(176,141,87,.5)}#fpbox h3{margin:0 0 6px}#fpbox .pill{white-space:normal;display:inline-block;line-height:1.5;padding:6px 12px}#fpadm .dl li{display:flex;gap:8px;align-items:center}</style>
+
 
 
 
@@ -1816,4 +1818,128 @@ if(typeof rpAI==="function"){const _old=rpAI;rpAI=async function(x,w,btn,msg){bt
   anchor.insertAdjacentHTML("beforebegin",h);
   w.querySelector("#cq-req").onclick=async ev=>{const bt=ev.currentTarget;bt.disabled=true;try{await db.doc("inquiries/"+x.id).update({ciqi_req:true});toast("다시 판정을 요청했습니다. PC가 1시간 안에 처리합니다.")}catch(err){toast("요청하지 못했습니다: "+(err.message||err));bt.disabled=false}}}})();
 </script>
+<script id="fp-js">
+/* 천도 작품 지문(CDFP) v1 — 표면 특징점(ORB) + RANSAC 대조. 브라우저·앱 공용.
+   extract(이미지) → {v,w,h,n,kp,desc}  (사진은 저장하지 않고 특징값만)
+   match(ref, cand) → {good, inl, rate}  /  verdict(최고 점수) → 'match' | 'unsure' | 'nomatch' */
+(function (G) {
+  const CV_URL = (G.CDFP_CV_URL) || 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+  const P = { side: 1024, nf: 1500, ratio: 0.8, rpx: 6, T_OK: 25, T_UNSURE: 12 };
+  let _ready = null;
+  function ready() {
+    if (G.cv && G.cv.Mat && G.cv.ORB) return Promise.resolve();
+    if (_ready) return _ready;
+    _ready = new Promise((res, rej) => {
+      const done = () => { const t = setInterval(() => { if (G.cv && G.cv.Mat && G.cv.ORB) { clearInterval(t); res(); } }, 50); setTimeout(() => { clearInterval(t); if (!(G.cv && G.cv.Mat)) rej(new Error('opencv 시간 초과')); }, 60000); };
+      if (G.cv && !G.cv.Mat) return done();
+      const s = document.createElement('script'); s.async = true; s.src = CV_URL; s.onload = done; s.onerror = () => rej(new Error('opencv를 불러오지 못했습니다')); document.head.appendChild(s);
+    });
+    return _ready;
+  }
+  const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  function toCanvas(src) {
+    const w0 = src.naturalWidth || src.videoWidth || src.width, h0 = src.naturalHeight || src.videoHeight || src.height;
+    const k = P.side / Math.max(w0, h0), c = document.createElement('canvas');
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c;
+  }
+  async function extract(src) {
+    await ready(); const cv = G.cv; const c = toCanvas(src);
+    const rgba = cv.matFromImageData(c.getContext('2d').getImageData(0, 0, c.width, c.height));
+    const g = new cv.Mat(); cv.cvtColor(rgba, g, cv.COLOR_RGBA2GRAY); cv.equalizeHist(g, g);
+    const orb = new cv.ORB(P.nf);
+    const kp = new cv.KeyPointVector(), d = new cv.Mat(), m = new cv.Mat();
+    orb.detectAndCompute(g, m, kp, d);
+    const n = kp.size(), xy = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { const p = kp.get(i).pt; xy[2 * i] = p.x; xy[2 * i + 1] = p.y; }
+    const out = { v: 1, w: c.width, h: c.height, n, kp: b64e(new Uint8Array(xy.buffer)), desc: b64e(new Uint8Array(d.data)) };
+    [rgba, g, kp, d, m].forEach(x => x.delete()); orb.delete(); return out;
+  }
+  function matOf(cv, f) { const u = b64d(f.desc); const M = new cv.Mat(f.n, 32, cv.CV_8U); M.data.set(u); return M; }
+  async function match(ref, cand) {
+    await ready(); const cv = G.cv; if (!ref.n || !cand.n) return { good: 0, inl: 0, rate: 0 };
+    const A = matOf(cv, ref), B = matOf(cv, cand), bf = new cv.BFMatcher(cv.NORM_HAMMING, false), mm = new cv.DMatchVectorVector();
+    bf.knnMatch(A, B, mm, 2);
+    const pa = new Float32Array(new Uint8Array(b64d(ref.kp)).buffer), pb = new Float32Array(new Uint8Array(b64d(cand.kp)).buffer);
+    const src = [], dst = [], used = new Set();
+    for (let i = 0; i < mm.size(); i++) {
+      const v = mm.get(i); if (v.size() < 2) continue; const a = v.get(0), b = v.get(1);
+      if (a.distance < P.ratio * b.distance && !used.has(a.trainIdx)) { used.add(a.trainIdx); src.push(pa[2 * a.queryIdx], pa[2 * a.queryIdx + 1]); dst.push(pb[2 * a.trainIdx], pb[2 * a.trainIdx + 1]); }
+    }
+    const good = src.length / 2; let inl = 0;
+    if (good >= 8) {
+      const S = cv.matFromArray(good, 1, cv.CV_32FC2, src), D = cv.matFromArray(good, 1, cv.CV_32FC2, dst), mask = new cv.Mat();
+      const H = cv.findHomography(S, D, cv.RANSAC, P.rpx, mask);
+      if (!H.empty()) { for (let i = 0; i < mask.rows; i++) inl += mask.data[i] ? 1 : 0;
+        const h = H.data64F; const det = h[0] * h[4] - h[1] * h[3]; if (!(det > 0.15 && det < 7)) inl = Math.min(inl, P.T_UNSURE - 1); }
+      [S, D, mask, H].forEach(x => x.delete());
+    }
+    [A, B, mm].forEach(x => x.delete()); bf.delete();
+    return { good, inl, rate: good ? Math.round(inl / good * 100) / 100 : 0 };
+  }
+  async function best(refs, cand) { let b = { inl: 0 }; for (const r of refs) { const s = await match(r.fp || r, cand); if (s.inl > b.inl) b = { ...s, spot: r.spot }; } return b; }
+  const verdict = inl => inl >= P.T_OK ? 'match' : inl >= P.T_UNSURE ? 'unsure' : 'nomatch';
+  G.CDFP = { ready, extract, match, best, verdict, P };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script id="fps-js">
+/* 작품 지문 스캔: 공개 확인(인증 조회) + 관리자 등록(감정서 탭) */
+(function(){
+ const AD={"작품 스캔 확인":["Scan to verify the object","掃描核對作品","作品スキャン照合","扫描核对作品"],
+ "이 감정서에는 작품 표면 지문이 등록되어 있습니다. 등록된 부위를 가까이서 찍으면 감정서의 작품과 같은 실물인지 대조합니다.":["A surface fingerprint of the object is registered for this certificate. Photograph the registered area up close to check whether the object in hand is the one certified.","此鑑定書已登錄作品表面指紋。近拍登錄部位，即可核對是否為鑑定書所載實物。","この鑑定書には作品表面の指紋が登録されています。登録部位を接写すると、鑑定書の作品と同一の実物か照合します。","此鉴定书已登记作品表面指纹。近拍登记部位，即可核对是否为鉴定书所载实物。"],
+ "등록 부위":["Registered areas","登錄部位","登録部位","登记部位"],"사진 찍어 확인":["Take a photo to check","拍照核對","撮影して照合","拍照核对"],
+ "대조 중…":["Comparing…","比對中…","照合中…","比对中…"],
+ "일치 — 감정서에 등록된 작품과 같은 실물로 확인됩니다.":["Match — this is the same object registered for the certificate.","相符 — 確認與鑑定書登錄之作品為同一實物。","一致 — 鑑定書に登録された作品と同一の実物と確認されました。","相符 — 确认与鉴定书登记之作品为同一实物。"],
+ "판정 보류 — 비슷한 점이 일부 있습니다. 등록 부위를 정면에서, 반사 없이 다시 찍어 주세요.":["Inconclusive — some similarity found. Retake the registered area straight on, without glare.","暫無法判定 — 有部分相似。請正對登錄部位、避免反光後重拍。","保留 — 一部類似点があります。登録部位を正面から、反射なしで撮り直してください。","暂无法判定 — 有部分相似。请正对登记部位、避免反光后重拍。"],
+ "일치하지 않음 — 등록된 부위와 맞지 않습니다. 부위·거리·초점을 확인해 다시 찍어도 같으면 센터로 문의해 주세요.":["No match — the photo does not fit the registered area. Check the area, distance and focus; if it still fails, contact the Center.","不相符 — 與登錄部位不符。請確認部位、距離與對焦；重拍仍不符請洽中心。","不一致 — 登録部位と合いません。部位・距離・ピントを確認し、再撮影でも同じ場合はセンターへお問い合わせください。","不相符 — 与登记部位不符。请确认部位、距离与对焦；重拍仍不符请联系中心。"],
+ "일치 점수":["Match score","相符分數","一致スコア","相符分数"],
+ "이 확인은 감정서와 실물이 같은지 보는 것이며, 진위·가치를 판정하지 않습니다. 사진은 기기 안에서만 처리되고 전송·저장되지 않습니다.":["This check only tells whether the object matches the certificate; it does not judge authenticity or value. The photo is processed on your device and is not uploaded or stored.","此核對僅確認實物與鑑定書是否相同，不判定真偽與價值。照片僅在裝置內處理，不上傳、不儲存。","この照合は鑑定書と実物が同一かを確認するもので、真贋・価値は判定しません。写真は端末内でのみ処理され、送信・保存されません。","此核对仅确认实物与鉴定书是否相同，不判定真伪与价值。照片仅在设备内处理，不上传、不存储。"],
+ "스캔을 처리하지 못했습니다":["Could not process the scan","無法處理掃描","スキャンを処理できませんでした","无法处理扫描"],
+ "굽(바닥)":["Foot (base)","圈足(底部)","高台(底)","圈足(底部)"],"관지(낙관)":["Mark / seal","款識","銘・款","款识"],"유약·문양":["Glaze / decoration","釉面·紋飾","釉・文様","釉面·纹饰"],"기타":["Other","其他","その他","其他"]};
+ try{for(const k in AD)if(!TR[k])TR[k]=AD[k]}catch(e){}
+ const T=k=>{try{return typeof TV==="function"&&lang!=="ko"?TV(k):k}catch(e){return k}};
+ const E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const rpc=async(fn,body)=>{const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("rpc "+r.status);const t=await r.text();return t?JSON.parse(t):null};
+ const load=f=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("image"));i.src=URL.createObjectURL(f)});
+ /* ---- 공개: 인증 조회 결과 아래 ---- */
+ let busy="";
+ async function pub(){const vr=document.getElementById("vres");if(!vr||!vr.querySelector(".result")||vr.querySelector("#fpbox"))return;
+  let no="";try{const ns=new Set(list("certs").map(c=>String(c.certNo||"").toUpperCase()));for(const d of vr.querySelectorAll("dd")){const t=d.textContent.trim().toUpperCase();if(t&&ns.has(t)){no=t;break}}}catch(e){}
+  if(!no||busy===no)return;busy=no;let refs=[];try{refs=await rpc("fp_get",{p_cert:no})||[]}catch(e){}busy="";
+  if(!refs.length||!vr.querySelector(".result")||vr.querySelector("#fpbox"))return;
+  const spots=[...new Set(refs.map(r=>r.spot))];
+  vr.insertAdjacentHTML("beforeend",`<div id="fpbox" class="card"><h3>${T("작품 스캔 확인")}</h3><p class="small">${T("이 감정서에는 작품 표면 지문이 등록되어 있습니다. 등록된 부위를 가까이서 찍으면 감정서의 작품과 같은 실물인지 대조합니다.")}</p><p class="small">${T("등록 부위")}: <b>${spots.map(s=>E(T(s))).join(" · ")}</b></p><label class="btn" style="display:inline-block;cursor:pointer">${T("사진 찍어 확인")}<input id="fpfile" type="file" accept="image/*" capture="environment" hidden></label><div id="fpres" aria-live="polite"></div><p class="small" style="margin-top:10px">${T("이 확인은 감정서와 실물이 같은지 보는 것이며, 진위·가치를 판정하지 않습니다. 사진은 기기 안에서만 처리되고 전송·저장되지 않습니다.")}</p></div>`);
+  vr.querySelector("#fpfile").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;const out=vr.querySelector("#fpres");out.innerHTML=`<p class="small">${T("대조 중…")}</p>`;
+   try{const fp=await CDFP.extract(await load(f));const b=await CDFP.best(refs,fp);const v=CDFP.verdict(b.inl);
+    const M={match:["p-ok","일치 — 감정서에 등록된 작품과 같은 실물로 확인됩니다."],unsure:["p-warn","판정 보류 — 비슷한 점이 일부 있습니다. 등록 부위를 정면에서, 반사 없이 다시 찍어 주세요."],nomatch:["p-bad","일치하지 않음 — 등록된 부위와 맞지 않습니다. 부위·거리·초점을 확인해 다시 찍어도 같으면 센터로 문의해 주세요."]}[v];
+    out.innerHTML=`<p style="margin:12px 0 4px"><span class="pill ${M[0]}">${E(T(M[1]))}</span></p><p class="small">${T("일치 점수")} ${b.inl}${b.spot?" · "+E(T(b.spot)):""} · ${E(no)}</p>`;
+    rpc("fp_log_add",{p_cert:no,p_verdict:v,p_inl:b.inl,p_spot:b.spot||"",p_via:"web"}).catch(()=>{})}
+   catch(e){out.innerHTML=`<p class="small">${T("스캔을 처리하지 못했습니다")}: ${E(e.message||e)}</p>`}}}
+ new MutationObserver(()=>{if(document.getElementById("vres"))pub()}).observe(document.body,{childList:true,subtree:true});
+ /* ---- 관리자: 감정서 탭 지문 등록 ---- */
+ const SPOTS=["굽(바닥)","관지(낙관)","유약·문양","기타"];
+ async function adm(){try{if(aTab!=="certs")return}catch(e){return}const p=document.getElementById("apane");if(!p||p.querySelector("#fpadm")||!SB||!SB_ADMIN)return;
+  const certs=(DATA.certs||[]).filter(c=>c.certNo);const box=document.createElement("div");box.id="fpadm";box.className="card";box.style.cssText="padding:16px;margin-bottom:16px";
+  box.innerHTML=`<div class="kbd-h"><h3>작품 지문 등록 <span class="small">실물과 감정서를 잇는 표면 지문</span></h3></div><p class="small">감정서를 고르고, 부위를 가까이(화면 가득, 정면, 반사 없이) 찍어 등록합니다. 부위마다 2~3장 등록하면 확인이 잘 됩니다. 사진은 저장하지 않고 특징값만 저장합니다.</p>
+  <div class="row2"><label>감정서<select id="fpa-cert"><option value="">— 선택 —</option>${certs.map(c=>`<option value="${E(c.certNo)}" data-id="${E(c.id)}">${E(c.certNo)} · ${E((c.art||"").slice(0,24))}</option>`).join("")}</select></label><label>부위<select id="fpa-spot">${SPOTS.map(s=>`<option>${s}</option>`).join("")}</select></label></div>
+  <label class="btn ghost" style="display:inline-block;cursor:pointer;margin-top:8px">사진 찍어 등록<input id="fpa-file" type="file" accept="image/*" capture="environment" hidden></label> <label class="btn ghost" style="display:inline-block;cursor:pointer;margin-top:8px">등록 확인(시험 대조)<input id="fpa-test" type="file" accept="image/*" capture="environment" hidden></label>
+  <p class="small" id="fpa-msg" aria-live="polite"></p><div id="fpa-list"></div>`;
+  p.insertBefore(box,p.firstChild);
+  const msg=box.querySelector("#fpa-msg"),sel=box.querySelector("#fpa-cert"),lst=box.querySelector("#fpa-list");
+  const draw=async()=>{const no=sel.value;if(!no){lst.innerHTML="";return}const {data}=await SB.from("fp_refs").select("id,spot,at,by,fp->n").eq("cert_no",no).order("at");
+   lst.innerHTML=(data||[]).length?`<ul class="dl">${data.map(r=>`<li><b>${E(r.spot)}</b> <span class="small">특징점 ${E(r.n)} · ${E(String(r.at).slice(0,16).replace("T"," "))}</span><button type="button" class="mini" data-fpdel="${E(r.id)}" style="margin-left:auto">삭제</button></li>`).join("")}</ul>`:'<p class="small">등록된 지문이 없습니다.</p>'};
+  sel.onchange=draw;
+  lst.onclick=async e=>{const b=e.target.closest("[data-fpdel]");if(!b||!confirm("이 지문을 삭제할까요?"))return;const {error}=await SB.from("fp_refs").delete().eq("id",b.dataset.fpdel);toast(error?"삭제하지 못했습니다":"삭제했습니다");draw()};
+  box.querySelector("#fpa-file").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!sel.value){msg.textContent="감정서를 먼저 골라 주세요.";return}msg.textContent="특징 추출 중…";
+   try{const fp=await CDFP.extract(await load(f));if(fp.n<400){msg.textContent="무늬·질감이 부족합니다(특징점 "+fp.n+"). 더 가까이, 초점을 맞춰 다시 찍어 주세요.";return}
+    const {error}=await SB.from("fp_refs").insert({cert_no:sel.value.toUpperCase(),cert_id:sel.selectedOptions[0].dataset.id||null,spot:box.querySelector("#fpa-spot").value,fp,by:SB_EMAIL||""});if(error)throw error;msg.textContent="등록했습니다(특징점 "+fp.n+"). 같은 부위를 한 장 더 찍어 [등록 확인]으로 시험해 보세요.";draw()}
+   catch(e){msg.textContent="등록하지 못했습니다: "+(e.message||e)}};
+  box.querySelector("#fpa-test").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!sel.value){msg.textContent="감정서를 먼저 골라 주세요.";return}msg.textContent="대조 중…";
+   try{const {data}=await SB.from("fp_refs").select("spot,fp").eq("cert_no",sel.value);const b=await CDFP.best(data||[],await CDFP.extract(await load(f)));const v=CDFP.verdict(b.inl);msg.textContent="시험 대조: "+({match:"일치",unsure:"판정 보류",nomatch:"일치하지 않음"}[v])+" (점수 "+b.inl+(b.spot?", "+b.spot:"")+") — 기준: 25 이상 일치, 12~24 보류"}
+   catch(e){msg.textContent="대조하지 못했습니다: "+(e.message||e)}}}
+ try{const _ap=adminPane;adminPane=function(){const x=_ap.apply(this,arguments);setTimeout(adm,60);return x}}catch(e){}
+})();
+
+</script>
+
 
