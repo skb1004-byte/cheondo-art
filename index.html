@@ -777,6 +777,8 @@ td[style*="min-width:200px"]{white-space:pre-line}
 </style><style id="is-css">.isbox{margin-top:36px;padding:22px;border:1px solid var(--line,#d9d3c7);border-radius:14px;background:rgba(200,164,103,.06)}.isbox h3{margin:0 0 6px;font-size:20px}.isrow{display:flex;gap:8px;flex-wrap:wrap}.isrow input{flex:1 1 160px;min-width:0}.isres{margin-top:14px}.isres .resbox{margin-top:10px;padding:12px;border:1px solid var(--gold,#c8a467);border-radius:10px}.isno{font-weight:700;margin-top:6px}</style><style id="pwl-css">.lgalt{margin-top:22px;border-top:1px solid var(--line,#d9d3c7);padding-top:14px}.lgalt summary{cursor:pointer;font-size:14px;color:var(--mute,#6b6b70)}.lgalt form{margin-top:10px}#lgp label{display:block;margin-top:10px}#lgp .btn{margin-top:14px}</style><style id="rpt-css">.rpt{font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#1d1b18;background:#fff;border:1px solid #d9d3c7;border-radius:12px;padding:22px;margin-top:14px;line-height:1.6;font-size:14px}.rpt-h{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid #1d1b18;padding-bottom:10px;margin-bottom:12px}.rpt-h b{display:block;font-size:13px;color:#8a6d2f}.rpt-h span{font-size:20px;font-weight:700}.rpt-h dl{display:grid;grid-template-columns:auto auto;gap:2px 10px;margin:0;font-size:12.5px}.rpt-h dt{color:#6b6b70}.rpt-h dd{margin:0}.rpt h4{margin:16px 0 6px;font-size:15px}.rpt h4 small{font-weight:400;color:#6b6b70}.rpt table{width:100%;border-collapse:collapse;font-size:13px}.rpt th,.rpt td{border:1px solid #e2dccf;padding:6px 8px;text-align:left;vertical-align:middle}.rpt th{background:#f6f2ea;width:28%;font-weight:600}.rpt-ph th{width:auto}.rpt .mono{font-family:Consolas,monospace;font-size:12px}.rpt p{margin:4px 0}.rpt-b{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px;margin-right:6px;background:#eee}.rpt-b.ok{background:#e3f1e6;color:#1f6b35}.rpt-b.warn{background:#fbf0d9;color:#8a5a00}.rpt-b.bad{background:#f8e1e1;color:#8f1114}.rpt-f{margin-top:16px;border-top:1px solid #e2dccf;padding-top:8px;font-size:12px;color:#6b6b70}#rp-box label{display:block;margin-top:8px}.rp-ai{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}.rpt{max-width:860px}</style>
 <style id="vc-css">.vcnt{margin-top:8px;font-size:12px;opacity:.65;letter-spacing:.02em}.vcnt b{font-weight:600}
 .vcard{padding:18px;margin-top:14px}.vbars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0 4px}.vbars div{flex:1;background:#b08d57;border-radius:3px 3px 0 0;min-height:2px;position:relative}.vbars div span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.7}.vdays{display:flex;gap:4px;font-size:10px;opacity:.6}.vdays span{flex:1;text-align:center}.vsum{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}.vsum b{font-size:20px;display:block}.vpg{margin:8px 0 0;padding:0;list-style:none;columns:2;font-size:13px}.vpg li{padding:2px 0}</style>
+<style id="cq-css">#cq-box{margin:16px 0 4px;padding:12px 14px;border:1px dashed #b08d57;border-radius:8px;background:rgba(176,141,87,.06)}#cq-box h4{margin:0 0 6px}#cq-box table{width:100%;font-size:13px;border-collapse:collapse}#cq-box td{padding:3px 6px;vertical-align:middle;border-bottom:1px solid rgba(0,0,0,.06)}#cq-box td:first-child{width:92px;opacity:.7}#cq-box .cq-j{font-weight:600}#cq-box details{margin-top:6px;font-size:12px}</style>
+
 
 
 <a class="skip" href="#" onclick="var a=document.getElementById('app');a.tabIndex=-1;a.focus();return false">본문 바로가기</a><header><div class="wrap hbar">
@@ -1129,7 +1131,7 @@ function makeSupa(){
  const doc=p=>{const [k,id]=p.split("/");return{
   set:async v=>{if(k==="inquiries"&&!SB_ADMIN){const {error}=await SB.from("docs").insert({col:k,id,data:clean(v)});if(error)throw error;return}
    const {error}=await SB.from("docs").upsert({col:k,id,data:clean(v)});if(error)throw error;fetchCol(k)},
-  update:async v=>{const cur=((cache[k]||[]).find(r=>r.id===id)||{}).data||{};const {error}=await SB.from("docs").upsert({col:k,id,data:clean({...cur,...v})});if(error)throw error;fetchCol(k)},
+  update:async v=>{let cur=((cache[k]||[]).find(r=>r.id===id)||{}).data||{};try{const f=await SB.from("docs").select("data").eq("col",k).eq("id",id).maybeSingle();if(f.data&&f.data.data)cur=f.data.data}catch(e){};const {error}=await SB.from("docs").upsert({col:k,id,data:clean({...cur,...v})});if(error)throw error;fetchCol(k)},
   delete:async()=>{const {error}=await SB.from("docs").delete().eq("col",k).eq("id",id);if(error)throw error;fetchCol(k)}}};
  const db={doc,collection:k=>({onSnapshot:cb=>{(subs[k]=subs[k]||[]).push(cb);fetchCol(k);return()=>{}}}),refetch:()=>Object.keys(subs).forEach(fetchCol)};
  const assets={upload:async f=>{const bucket=SB_ADMIN?"public":"inbox";let ext=((f.name||"").split(".").pop()||"").toLowerCase().replace(/[^a-z0-9]/g,"");if(!ext||ext===(f.name||"").toLowerCase())ext=(f.type.split("/")[1]||"bin").replace(/[^a-z0-9]/g,"");
@@ -1796,3 +1798,22 @@ if(typeof rpAI==="function"){const _old=rpAI;rpAI=async function(x,w,btn,msg){bt
  try{const _ap=adminPane;adminPane=function(){const x=_ap.apply(this,arguments);setTimeout(card,50);return x}}catch(e){}
 })();
 </script>
+<script id="cq-js">
+/* CiQi 참고 판정(PC 일괄, 연구용) 표시 */
+(function(){if(typeof rvOpen!=="function")return;
+ const K={"朝代":"시대","年号":"관지(연호)","窑口":"가마","品种":"품종","器型":"기형","理由":"이유"};
+ const W=[["现代仿品","현대 모방품"],["现代","현대"],["仿","모방"],["不确定","불확실"],["明代","명"],["清代","청"],["明","명"],["清","청"],["元代","원"],["宋代","송"],["民国","민국"],["景德镇","경덕진"],["官窑","관요"],["民窑","민요"],["窑","요"],["青花","청화"],["粉彩","분채"],["五彩","오채"],["斗彩","두채"],["珐琅彩","법랑채"],["釉里红","유리홍"],["青瓷","청자"],["白瓷","백자"],["龙泉","용천"],["钧","균"],["汝","여"],["哥","가"],["定","정"],["康熙","강희"],["雍正","옹정"],["乾隆","건륭"],["嘉庆","가경"],["道光","도광"],["光绪","광서"],["万历","만력"],["宣德","선덕"],["成化","성화"],["嘉靖","가정"],["永乐","영락"],["款","관"],["盖罐","뚜껑 항아리"],["罐","항아리"],["瓶","병"],["碗","완"],["盘","반"]];
+ const e=v=>typeof rvE==="function"?rvE(v):String(v);
+ const ko=t=>{const o=String(t||"");let t2=o;for(const [a,b] of W)t2=t2.split(a).join(b);return /[\u4e00-\u9fff]/.test(t2)?o:t2};const kb=t=>{const k=ko(t);return k===String(t||"")?e(k):e(k)+' <span class="small">'+e(t)+'</span>'};
+ const _r=rvOpen;rvOpen=function(id){_r.apply(this,arguments);const w=document.getElementById("rv"),x=(DATA.inquiries||[]).find(q=>q.id===id);if(!w||!x||w.querySelector("#cq-box"))return;
+  const c=x.ciqi;const anchor=w.querySelector("#rp-box")||w.querySelector(".rv-act");if(!anchor)return;
+  let h='<div id="cq-box"><h4>CiQi 참고 판정 <span class="small">(PC 도자기 AI · 연구용 · 공개 보고서에 들어가지 않음)</span></h4>';
+  if(c){const a=c.all||{};h+=`<p class="cq-j">${e(c.judge||"")}</p><table>${Object.keys(K).filter(k=>a[k]).map(k=>`<tr><td>${K[k]}</td><td>${kb(a[k])}</td></tr>`).join("")}${a.raw?`<tr><td>원문</td><td>${e(a.raw)}</td></tr>`:""}</table>
+   <p class="small" style="margin:6px 0 0">${e(String(c.agree||"").replace(/[^:,]+ \d+/g,m=>{const l=m.match(/^\s*/)[0],i=m.lastIndexOf(" ");return l+ko(m.slice(0,i).trim())+m.slice(i)}))} · 사진 ${e(c.photos||0)}장 · ${e(String(c.at||"").slice(0,16).replace("T"," "))}</p>
+   <details><summary>사진별 판정</summary>${(c.each||[]).map((b,i)=>`<div>${i+1}. ${e(ko(b["朝代"]||b.raw||""))} · ${e(ko(b["品种"]||""))} — ${e(ko(b["理由"]||""))}</div>`).join("")}</details>`}
+  else h+=`<p class="small">${x.ciqi_req?"다시 판정 요청됨 — PC가 1시간 안에 처리합니다.":"아직 판정 전입니다. 사진이 있는 접수는 PC가 1시간마다 자동으로 판정합니다."}</p>`;
+  h+=`<button type="button" class="btn ghost" id="cq-req" style="margin-top:8px">CiQi 다시 판정 요청</button></div>`;
+  anchor.insertAdjacentHTML("beforebegin",h);
+  w.querySelector("#cq-req").onclick=async ev=>{const bt=ev.currentTarget;bt.disabled=true;try{await db.doc("inquiries/"+x.id).update({ciqi_req:true});toast("다시 판정을 요청했습니다. PC가 1시간 안에 처리합니다.")}catch(err){toast("요청하지 못했습니다: "+(err.message||err));bt.disabled=false}}}})();
+</script>
+
