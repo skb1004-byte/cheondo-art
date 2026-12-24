@@ -750,7 +750,31 @@ td[style*="min-width:200px"]{white-space:pre-line}
 .mx-adm summary{cursor:pointer;font-weight:700}
 .mx-adm .row2{margin-top:12px}.mx-adm .on{display:flex;gap:8px;align-items:center;font-weight:700;grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.mx-live::before{animation:none}.mx-th img,.mx-fac img{transition:none}}
-</style><style id="mx-nav">#media-sec{scroll-margin-top:84px}</style>
+</style><style id="mx-nav">#media-sec{scroll-margin-top:84px}</style><style id="rv-css">
+.rv-stats{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 14px;padding:12px 14px;background:var(--paper2);border:1px solid var(--rule);font-size:13.5px}
+.rv-stats b{font-size:14px}.rv-stats .tg{background:var(--paper);border:1px solid var(--rule);padding:3px 9px}
+.rv-stats .tg i{font-style:normal;color:var(--seal);font-weight:700;margin-left:4px}
+.rv-btn{margin-top:6px;display:block}
+.rv-flag{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;padding:2px 7px;background:var(--seal);color:#fff}
+.rv-flag.ok{background:var(--gilt)}
+#rv{position:fixed;inset:0;z-index:2147483000;background:rgba(29,26,22,.6);display:grid;place-items:center;padding:16px}
+.rv-box{position:relative;width:min(1000px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);border:1px solid var(--giltl);padding:22px 24px}
+.rv-box h3{margin:0 0 4px;font-family:var(--serif);font-size:22px}
+.rv-x{position:absolute;top:10px;right:12px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--ink)}
+.rv-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:14px}
+@media(max-width:820px){.rv-grid{grid-template-columns:1fr}}
+.rv-dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:0}.rv-dl dt{color:var(--gilt);font-weight:700}.rv-dl dd{margin:0;white-space:pre-line;word-break:break-word}
+.rv-ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rv-ph figure{margin:0;border:1px solid var(--rule);background:var(--paper2)}
+.rv-ph img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:zoom-in}
+.rv-ph figcaption{font-size:11.5px;padding:4px 6px;color:var(--ink2);line-height:1.35}
+.rv-miss{margin:10px 0 0;padding:9px 12px;border:1px dashed var(--seal);color:var(--seal);font-size:13.5px;font-weight:600}
+.rv-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.rv-tags label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;font-size:13.5px;border:1px solid var(--rule);padding:5px 9px;background:var(--paper2);cursor:pointer}
+.rv-tags input{width:16px;height:16px;margin:0}
+.rv-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rv-note{font-size:12.5px;color:var(--ink2);margin:10px 0 0}
+</style>
 
 <a class="skip" href="#" onclick="var a=document.getElementById('app');a.tabIndex=-1;a.focus();return false">본문 바로가기</a><header><div class="wrap hbar">
   <a class="logo" href="#home"><img class="logo-img" src="img/x_b01d1e2b0c.webp" alt="천도예술품국제교류센터 로고"><span><b>천도예술품<wbr>국제교류센터</b><small>TianDao Arts International Exchange Center</small></span></a>
@@ -1180,8 +1204,8 @@ function adminPane(){
   <div class="dash2"><div class="card" style="padding:18px"><div class="kbd-h"><h3>처리할 문의 <span class="small">${open.length}건</span></h3><button class="mini" data-quick="inquiries">전체 보기</button></div>${open.length?`<ul class="dl">${open.slice(0,6).map(x=>`<li data-quick="inquiries"><b>${esc(x.name)}</b> <span class="small">${esc(x.type)}</span><time>${esc((x.at||"").slice(5,16).replace("T"," "))}</time></li>`).join("")}</ul>`:'<p class="small">처리할 문의가 없습니다.</p>'}</div>
   <div class="card" style="padding:18px"><div class="kbd-h"><h3>최근 수정</h3></div>${rec.length?`<ul class="dl">${rec.map(x=>`<li data-open="${x._k}|${esc(x.id)}"><b>${esc(x.title||x.certNo||x.art)}</b> <span class="small">${KN[x._k]}${x.hidden?" · 숨김":""}</span><time>${esc(String(x.updatedAt||"").slice(5,16).replace("T"," "))}</time></li>`).join("")}</ul>`:'<p class="small">아직 등록한 항목이 없습니다.</p>'}</div></div>
   <p class="small" style="margin-top:14px">단축키: Ctrl+S 저장 · 사진은 끌어다 놓기 또는 Ctrl+V</p>`;return}
- if(aTab==="inquiries"){const q=[...DATA.inquiries].filter(x=>INQF==="전체"||(INQF==="미처리"?x.state!=="완료":(x.state||"접수")===INQF)).sort((a,b)=>(b.at||"").localeCompare(a.at||""));const chips=`<div class="filters" style="margin-bottom:14px">${["미처리","접수","검토 중","완료","전체"].map(c=>`<button class="${c===INQF?"on":""}" data-inqf="${c}">${c}</button>`).join("")}</div>`;
-  p.innerHTML=chips+(q.length?`<div class="tbl"><table><tr><th>접수</th><th>유형</th><th>신청자</th><th>내용</th><th>첨부</th><th>처리</th></tr>${q.map(x=>`<tr><td class="meta">${esc((x.at||"").slice(0,16).replace("T"," "))}</td><td>${esc(x.type)}</td><td>${esc(x.name)}<br><span class="small">${esc(x.tel)} ${esc(x.mail)}</span>${x.mail?` <button class="mini" data-copy="${esc(x.mail)}">메일 복사</button>`:""}</td><td style="min-width:200px">${esc(x.title||"")} ${esc(x.body)}</td><td><div class="thumbs">${(x.photos||[]).map(i=>`<a href="${blob(i)}" target="_blank"><img loading="lazy" decoding="async" src="${blob(i)}" alt=""></a>`).join("")}${(x.docs||[]).map((d,j)=>`<a class="pill" href="${blob(d)}" target="_blank">문서${j+1}</a>`).join("")}</div></td><td><select data-st="${esc(x.id)}">${["접수","검토 중","완료"].map(s=>`<option ${x.state===s?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table></div>`:`<div class="empty">아직 접수된 문의나 감정 신청이 없습니다. 홈페이지의 문의·감정 신청 폼으로 들어온 내용이 여기에 쌓입니다.</div>`);return}
+ if(aTab==="inquiries"){const q=[...DATA.inquiries].filter(x=>INQF==="전체"||(INQF==="미처리"?x.state!=="완료":(x.state||"접수")===INQF)).sort((a,b)=>(b.at||"").localeCompare(a.at||""));const chips=`<div class="filters" style="margin-bottom:14px">${["미처리","접수","검토 중","보완 요청","완료","전체"].map(c=>`<button class="${c===INQF?"on":""}" data-inqf="${c}">${c}</button>`).join("")}</div>`;
+  p.innerHTML=chips+(q.length?`<div class="tbl"><table><tr><th>접수</th><th>유형</th><th>신청자</th><th>내용</th><th>첨부</th><th>처리</th></tr>${q.map(x=>`<tr><td class="meta">${esc((x.at||"").slice(0,16).replace("T"," "))}</td><td>${esc(x.type)}</td><td>${esc(x.name)}<br><span class="small">${esc(x.tel)} ${esc(x.mail)}</span>${x.mail?` <button class="mini" data-copy="${esc(x.mail)}">메일 복사</button>`:""}</td><td style="min-width:200px">${esc(x.title||"")} ${esc(x.body)}</td><td><div class="thumbs">${(x.photos||[]).map(i=>`<a href="${blob(i)}" target="_blank"><img loading="lazy" decoding="async" src="${blob(i)}" alt=""></a>`).join("")}${(x.docs||[]).map((d,j)=>`<a class="pill" href="${blob(d)}" target="_blank">문서${j+1}</a>`).join("")}</div></td><td><select data-st="${esc(x.id)}">${["접수","검토 중","보완 요청","완료"].map(s=>`<option ${x.state===s?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table></div>`:`<div class="empty">아직 접수된 문의나 감정 신청이 없습니다. 홈페이지의 문의·감정 신청 폼으로 들어온 내용이 여기에 쌓입니다.</div>`);return}
  const rows=[...DATA[aTab]].filter(x=>!x.live).sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||""))), f=FORMS[aTab], e=editing||DUPV||autoDefaults();
  if(!PEND.init){PEND={init:1};for(const [k,,ty] of f)if(/img|doc/.test(ty)){const v=e[k];PEND[k]={keep:Array.isArray(v)?[...v]:(v?[v]:[]),add:[],keepPdf:(k==="photos"||k==="thumb")?[...(e.attach||[])]:[]}}}
  const field=([k,t,ty,opt])=>{const v=e[k]??"";
@@ -1575,4 +1599,49 @@ function mxAdmin(){if(typeof aTab==="undefined"||aTab!=="media")return;const p=d
   if(o.on&&!ytid(o.url)){toast("라이브 영상 주소(유튜브 링크)를 확인해 주세요");return}
   try{await db.doc("media/live-settings").set(o);toast("라이브 설정을 저장했습니다")}catch(x){toast("저장하지 못했습니다: "+(x.message||x.code))}},true)}
 if(typeof adminPane==="function"){const _ap=adminPane;adminPane=function(){_ap.apply(this,arguments);try{mxAdmin()}catch(e){console.warn(e)}}}
-</script><script id="mx-scroll">(()=>{const go=()=>{if(location.hash!=="#media")return;const t=document.getElementById("media-sec");if(t)t.scrollIntoView({block:"start"})};const run=()=>{[350,900,1800].forEach(ms=>setTimeout(go,ms))};addEventListener("hashchange",run);if(location.hash==="#media")run()})();</script>
+</script><script id="mx-scroll">(()=>{const go=()=>{if(location.hash!=="#media")return;const t=document.getElementById("media-sec");if(t)t.scrollIntoView({block:"start"})};const run=()=>{[350,900,1800].forEach(ms=>setTimeout(go,ms))};addEventListener("hashchange",run);if(location.hash==="#media")run()})();</script><script id="rv-js">
+/* 관리자: 감정 신청 접수 검토 */
+const RV_TAGS=["정면 사진 없음","바닥(굽) 사진 없음","관지·낙관 사진 없음·흐림","사진 흐림","조명 어두움·반사","크기 기준(자) 없음","전체 형태 불분명","손상 부위 추가 필요","소장 경위 보완 필요","기존 감정서 보완 필요","실물 확인 필요"];
+const RV_REQ=["정면","바닥"];
+const rvE=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rvSlots(x){const sl=x.form&&Array.isArray(x.form.slots)?x.form.slots:[];return sl}
+function rvMissing(x){if(!/감정 신청/.test(x.type||""))return [];const sl=rvSlots(x);if(!sl.length)return (x.photos||[]).length?[]:["작품 사진"];const have=new Set(sl.map(s=>s.slot));return RV_REQ.filter(r=>![...have].some(h=>h.startsWith(r)))}
+function rvFlags(x){return rvSlots(x).filter(s=>s.flags&&s.flags.length).length}
+function rvStats(){const ap=DATA.inquiries.filter(x=>/감정 신청/.test(x.type||""));const cnt={};ap.forEach(x=>(x.review?.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+ const open=ap.filter(x=>x.state!=="완료").length,need=ap.filter(x=>x.review?.tags?.length&&x.state!=="완료").length;
+ return `<div class="rv-stats"><b>감정 신청 ${ap.length}건</b><span>미완료 ${open}건 · 보완 요청 ${need}건</span>${top.length?`<span>· 보완 사유 누적:</span>${top.map(([t,n])=>`<span class="tg">${rvE(t)}<i>${n}</i></span>`).join("")}`:`<span class="small">검토 화면에서 보완 사유를 고르면 여기에 누적됩니다.</span>`}</div>`}
+function rvEnhance(){if(typeof aTab==="undefined"||aTab!=="inquiries")return;const p=document.getElementById("apane");if(!p)return;
+ if(!p.querySelector(".rv-stats")){const d=document.createElement("div");d.innerHTML=rvStats();p.prepend(d.firstChild)}
+ p.querySelectorAll("select[data-st]").forEach(sel=>{const td=sel.parentNode;if(td.querySelector(".rv-btn"))return;const x=DATA.inquiries.find(q=>q.id===sel.dataset.st);if(!x)return;
+  const b=document.createElement("button");b.type="button";b.className="mini rv-btn";b.dataset.rv=x.id;b.textContent="검토";td.appendChild(b);
+  const ms=rvMissing(x),fl=rvFlags(x);if(ms.length||fl){const f=document.createElement("span");f.className="rv-flag";f.textContent=ms.length?"누락 "+ms.join("·"):"사진 점검 "+fl;td.appendChild(f)}
+  else if(x.review?.tags?.length){const f=document.createElement("span");f.className="rv-flag";f.textContent="보완 "+x.review.tags.length;td.appendChild(f)}
+  else if(x.review){const f=document.createElement("span");f.className="rv-flag ok";f.textContent="검토함";td.appendChild(f)}})}
+function rvOpen(id){const x=DATA.inquiries.find(q=>q.id===id);if(!x)return;const F=x.form||{},sl=rvSlots(x),R=x.review||{};
+ const rows=[["유형",x.type],["접수",(x.at||"").slice(0,16).replace("T"," ")],["신청자",x.name],["연락처",x.tel],["이메일",x.mail],["주소",F.addr],["작품명",x.title],["추정 시대",F.era],["재질",F.mat],["크기",F.size],["수량",F.qty],["상태",F.cond],["희망 감정서",F.ctype],["감정 목적",F.purpose],["실물 감정",F.visit],["희망 일정",F.date]].filter(r=>r[1]);
+ const pics=(x.photos||[]).map((ph,i)=>{const m=sl[i]||{};const cap=[m.slot,m.flags&&m.flags.length?"⚠ "+m.flags.join("·"):"",m.w?m.w+"×"+m.h:""].filter(Boolean).join(" · ");return `<figure><img src="${rvE(blob(ph))}" data-rvi="${i}" alt="${rvE(m.slot||"사진 "+(i+1))}" loading="lazy" decoding="async"><figcaption>${rvE(cap||"사진 "+(i+1))}${m.hash?`<br><span title="${rvE(m.hash)}">해시 ${rvE(String(m.hash).slice(7,19))}…</span>`:""}</figcaption></figure>`}).join("");
+ const docs=(x.docs||[]).map((d,j)=>`<a class="pill" href="${rvE(blob(d))}" target="_blank" rel="noopener">문서 ${j+1}</a>`).join(" ");
+ const ms=rvMissing(x);
+ const w=document.createElement("div");w.id="rv";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-labelledby","rv-t");
+ w.innerHTML=`<div class="rv-box"><button type="button" class="rv-x" aria-label="닫기">×</button><h3 id="rv-t">접수 검토 · ${rvE(x.name||"")}</h3><p class="small" style="margin:0">${rvE(x.id)} · 처리 상태 ${rvE(x.state||"접수")}</p>
+ <div class="rv-grid"><div><div class="rv-ph">${pics||'<p class="small">첨부 사진이 없습니다.</p>'}</div>${ms.length?`<p class="rv-miss">필수 사진 누락: ${rvE(ms.join(", "))}</p>`:""}${docs?`<p style="margin-top:10px">${docs}</p>`:""}</div>
+ <div><dl class="rv-dl">${rows.map(r=>`<dt>${rvE(r[0])}</dt><dd>${rvE(r[1])}</dd>`).join("")}</dl>${x.body?`<p class="small" style="margin-top:10px;white-space:pre-line">${rvE(x.body)}</p>`:""}</div></div>
+ <h4 style="margin:18px 0 4px">보완 요청 사유</h4><div class="rv-tags">${RV_TAGS.map(t=>`<label><input type="checkbox" value="${rvE(t)}" ${(R.tags||[]).includes(t)?"checked":""}> ${rvE(t)}</label>`).join("")}</div>
+ <label>검토 메모 (센터 내부용)<textarea id="rv-memo" rows="3">${rvE(R.memo||"")}</textarea></label>
+ <div class="row2"><label>처리 상태<select id="rv-st">${["접수","검토 중","보완 요청","완료"].map(s=>`<option ${x.state===s?"selected":""}>${s}</option>`).join("")}</select></label><label>담당 감정 분야<select id="rv-field">${["","도자기","청동","옥기","서화","문방","금은기","불교예술","기타"].map(s=>`<option ${R.field===s?"selected":""}>${s}</option>`).join("")}</select></label></div>
+ <div class="rv-act"><button type="button" class="btn" id="rv-save">검토 저장</button>${x.mail?`<button type="button" class="btn ghost" id="rv-mail">보완 요청 메일 쓰기</button>`:""}${x.tel?`<button type="button" class="btn ghost" id="rv-sms">보완 요청 문자 문구 복사</button>`:""}</div>
+ <p class="rv-note">사진 접수는 실물 감정 전 1차 확인용입니다. 보완 사유는 누적되어 접수 안내 개선과 향후 촬영 가이드 데이터로 쓰입니다. 메일·문자는 자동 발송되지 않고 초안만 엽니다.</p>${R.at?`<p class="rv-note">마지막 검토 ${rvE(R.at.slice(0,16).replace("T"," "))}${R.by?" · "+rvE(R.by):""}</p>`:""}</div>`;
+ document.body.appendChild(w);
+ const close=()=>{w.remove();document.removeEventListener("keydown",kd)};const kd=e=>{if(e.key==="Escape"&&!document.querySelector(".lb"))close()};document.addEventListener("keydown",kd);
+ w.addEventListener("click",e=>{if(e.target===w||e.target.classList.contains("rv-x"))close()});
+ w.querySelectorAll("[data-rvi]").forEach(im=>im.addEventListener("click",ev=>{ev.stopPropagation();lightbox((x.photos||[]).map((ph,i)=>({src:blob(ph),cap:(sl[i]||{}).slot||""})),+im.dataset.rvi)}));
+ const tags=()=>[...w.querySelectorAll(".rv-tags input:checked")].map(i=>i.value);
+ const msgTxt=()=>{const t=tags();return `[천도예술품국제교류센터] ${x.name||""}님, 감정 신청(${(x.at||"").slice(0,10)}) 확인 중 아래 자료 보완을 부탁드립니다.\n${t.map(v=>"- "+v).join("\n")||"- (보완 항목)"}\n자료는 이 메일에 회신하시거나 홈페이지 감정 신청으로 다시 보내 주세요. 문의 010-8606-1141`};
+ w.querySelector("#rv-save").onclick=async()=>{const o={review:{tags:tags(),memo:w.querySelector("#rv-memo").value.trim(),field:w.querySelector("#rv-field").value,at:new Date().toISOString(),by:(typeof SB_EMAIL!=="undefined"&&SB_EMAIL)||""},state:w.querySelector("#rv-st").value};
+  try{await db.doc("inquiries/"+x.id).update(o);toast("검토 내용을 저장했습니다");close()}catch(err){toast("저장하지 못했습니다: "+(err.message||err.code))}};
+ const ml=w.querySelector("#rv-mail");if(ml)ml.onclick=()=>{location.href="mailto:"+encodeURIComponent(x.mail)+"?subject="+encodeURIComponent("[천도예술품국제교류센터] 감정 신청 자료 보완 요청")+"&body="+encodeURIComponent(msgTxt())};
+ const sm=w.querySelector("#rv-sms");if(sm)sm.onclick=async()=>{try{await navigator.clipboard.writeText(msgTxt());toast("문자 문구를 복사했습니다")}catch(e){prompt("문구",msgTxt())}};
+ setTimeout(()=>w.querySelector(".rv-x").focus(),30)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rv]");if(b){e.preventDefault();rvOpen(b.dataset.rv)}});
+if(typeof adminPane==="function"){const _rvap=adminPane;adminPane=function(){_rvap.apply(this,arguments);try{rvEnhance()}catch(e){console.warn(e)}}}
+</script>
